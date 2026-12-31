@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { GlassCard } from "@/components/ui/glass-card";
 import { createClient } from "@/lib/supabase/server";
+import { accountValue } from "@/lib/portfolio";
 import { formatCurrency } from "@/lib/utils";
 import {
   fetchCdtRatesByTerm,
@@ -43,8 +44,11 @@ export default async function CdtsPage() {
   );
   const rateHistory: RateHistoryByKey = Object.fromEntries(historyEntries);
 
-  const total = (cdts ?? []).reduce((s, c) => s + Number(c.principal ?? 0), 0);
+  const total = (cdts ?? []).reduce((s, c) => s + accountValue(c, []), 0);
   const today = new Date().toISOString().slice(0, 10);
+  const activeCount = (cdts ?? []).filter(
+    (c) => !c.maturity_date || c.maturity_date >= today
+  ).length;
   const upcoming = (cdts ?? [])
     .filter((c) => c.maturity_date && c.maturity_date >= today)
     .sort((a, b) => (a.maturity_date! < b.maturity_date! ? -1 : 1))[0];
@@ -68,7 +72,7 @@ export default async function CdtsPage() {
             {formatCurrency(total)}
           </p>
           <p className="mt-3 text-xs text-[var(--muted)]">
-            {(cdts ?? []).length} CDT{(cdts ?? []).length === 1 ? "" : "s"}
+            {activeCount} CDT{activeCount === 1 ? " activo" : "s activos"}
           </p>
         </GlassCard>
         <GlassCard className="p-6">

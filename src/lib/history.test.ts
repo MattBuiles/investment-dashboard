@@ -64,9 +64,14 @@ describe("cdtValueAt", () => {
     expect(cdtValueAt(cdt(), parseISO("2026-01-01"))).toBeCloseTo(1_096_000, 0);
   });
 
-  it("caps accrual at maturity (flat afterward), net of retefuente", () => {
-    // term is 12 months, so two years out still = one year of accrual
-    expect(cdtValueAt(cdt(), parseISO("2027-01-01"))).toBeCloseTo(1_096_000, 0);
+  it("is worth 0 from the day after maturity, with or without interest", () => {
+    expect(cdtValueAt(cdt(), parseISO("2026-01-02"))).toBe(0);
+    expect(cdtValueAt(cdt(), parseISO("2026-01-02"), { accrued: false })).toBe(0);
+  });
+
+  it("caps accrual at the term when there is no maturity date", () => {
+    const a = cdt({ maturity_date: null });
+    expect(cdtValueAt(a, parseISO("2027-01-01"))).toBeCloseTo(1_096_000, 0);
   });
 
   it("honors a per-CDT retefuente override in metadata (0 = exempt)", () => {
@@ -170,6 +175,20 @@ describe("projectSeries", () => {
     expect(s[0]!.value).toBeCloseTo(1_000_000, 0); // continuity with today
     // after 12 months at ~1M/12 per month → roughly doubles
     expect(s[s.length - 1]!.value).toBeGreaterThan(1_800_000);
+  });
+
+  it("keeps the payout of a CDT that matures inside the horizon", () => {
+    const opts = { horizonMonths: 12, baseCurrency: "COP", accrued: true };
+    const active = projectSeries([cdt()], noHoldings, noTxs, fx, {
+      ...opts,
+      from: parseISO("2025-07-01"),
+    });
+    expect(active[active.length - 1]!.value).toBeGreaterThan(1_096_000);
+    const matured = projectSeries([cdt()], noHoldings, noTxs, fx, {
+      ...opts,
+      from: parseISO("2026-02-01"),
+    });
+    expect(matured.every((p) => p.value === 0)).toBe(true);
   });
 });
 

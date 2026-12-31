@@ -38,6 +38,15 @@ describe("computePatrimonio", () => {
     expect(p.trm).toBe(4000);
   });
 
+  it("leaves out CDTs that already matured", () => {
+    const matured = acc({
+      principal: 1_000_000,
+      start_date: "2020-01-01",
+      maturity_date: "2021-01-01",
+    });
+    expect(computePatrimonio([matured], [], fx)!.cdtCop).toBe(0);
+  });
+
   it("without a COP rate it invents no values", () => {
     expect(computePatrimonio([], [], { base: "USD", rates: { USD: 1 }, asOf: null })).toBeNull();
   });
