@@ -87,7 +87,7 @@ async function updateSaldo(dataSourceId: string, name: string, value: number) {
 }
 
 /** Walks every page of users until the owner is found. */
-async function findOwner(admin: SupabaseClient<Database>) {
+export async function findOwner(admin: SupabaseClient<Database>) {
   const perPage = 1000;
   for (let page = 1; ; page++) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage });

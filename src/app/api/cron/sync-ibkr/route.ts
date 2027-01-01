@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { syncAllConnections, type SyncableConnection } from "@/lib/ibkr-sync";
 import { syncOwnerPatrimonio } from "@/lib/notion-patrimonio";
+import { sendCdtReminders } from "@/lib/cdt-reminders";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,6 +58,14 @@ export async function GET(request: Request) {
     notion = e instanceof Error ? e.message : "error";
   }
 
+  let cdtReminders: string;
+  try {
+    cdtReminders = await sendCdtReminders(admin);
+  } catch (e) {
+    cdtReminders = e instanceof Error ? e.message : "error";
+    console.error("CDT reminders failed:", cdtReminders);
+  }
+
   return NextResponse.json({
     ok: true,
     total: results.length,
@@ -64,5 +73,6 @@ export async function GET(request: Request) {
     failed: results.length - synced,
     results,
     notion,
+    cdtReminders,
   });
 }
