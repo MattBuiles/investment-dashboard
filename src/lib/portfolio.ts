@@ -45,6 +45,9 @@ export function accountValue(account: Account, holdings: Holding[]): number {
       .filter((h) => h.account_id === account.id)
       .reduce((sum, h) => sum + holdingMarketValue(h), 0);
   }
+  if (account.kind === "cdt") {
+    return cdtValueAt(account, new Date(), { accrued: false });
+  }
   return Number(account.principal ?? 0);
 }
 
@@ -64,7 +67,7 @@ export function accountValueIn(
       );
   }
   return convertAmount(
-    Number(account.principal ?? 0),
+    accountValue(account, holdings),
     account.currency,
     toCurrency,
     fx

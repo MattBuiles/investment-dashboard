@@ -111,8 +111,9 @@ function buildAxis(from: Date, to: Date, granularity: Granularity): Date[] {
 
 /** CDT value at `date` in the account currency.
  *  accrued=false → flat principal (from start). accrued=true → compounded at
- *  the effective-annual rate, capped at maturity (flat afterward), NET of
- *  withholding tax on the interest. 0 before start. */
+ *  the effective-annual rate, NET of withholding tax on the interest.
+ *  0 before start and from the day after maturity: the bank pays it out, so the
+ *  money already counts in another account. */
 export function cdtValueAt(
   account: Account,
   date: Date,
@@ -121,6 +122,11 @@ export function cdtValueAt(
   const P = Number(account.principal ?? 0);
   const start = accountStart(account);
   if (isBefore(date, start)) return 0;
+  if (
+    account.maturity_date &&
+    differenceInCalendarDays(date, parseISO(account.maturity_date)) > 0
+  )
+    return 0;
   if (opts.accrued === false) return P;
 
   const r = Number(account.interest_rate ?? 0);
@@ -295,7 +301,8 @@ export type ProjectOpts = {
 };
 
 /** Forward projection: each account's value carried forward (CDTs accrue to
- *  maturity) plus new capital added at the historical average monthly pace.
+ *  maturity, then hold their payout) plus new capital added at the historical
+ *  average monthly pace.
  *  First point equals the current value so it connects to the observed curve. */
 export function projectSeries(
   accounts: Account[],
@@ -313,12 +320,21 @@ export function projectSeries(
   const invested = totalInvested(accounts, holdings, transactions, fx, from, opts.baseCurrency);
   const paceMonthly = invested / monthsActive;
 
+  // A CDT active today keeps its payout in the projection instead of vanishing.
+  const carryDate = (a: Account, d: Date) => {
+    if (a.kind !== "cdt" || !a.maturity_date) return d;
+    const maturity = parseISO(a.maturity_date);
+    return isBefore(maturity, from) ? d : dfMin([d, maturity]);
+  };
+
   return axis.map((d) => {
     const carried = accounts.reduce(
       (sum, a) =>
         sum +
         convertAmount(
-          accountValueAt(a, holdings, transactions, d, { accrued: opts.accrued }),
+          accountValueAt(a, holdings, transactions, carryDate(a, d), {
+            accrued: opts.accrued,
+          }),
           a.currency,
           opts.baseCurrency,
           fx
