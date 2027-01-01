@@ -71,11 +71,11 @@ pnpm test       # Vitest (unit tests)
 | `CRON_SECRET` | cron only | Bearer secret validated by `/api/cron/sync-ibkr`; must be plain ASCII |
 | `NEXT_PUBLIC_MARKET_AGENT_URL` | optional | Companion `market-agent` app URL for symbol links |
 | `NEXT_PUBLIC_SPLITSTREAM_URL` | optional | Splitstream budget app URL (owner only) |
-| `OWNER_EMAIL` | optional | Enables owner-only Notion sync and Splitstream card |
+| `OWNER_EMAIL` | optional | Enables owner-only Notion sync, CDT maturity emails and Splitstream card |
 | `NOTION_TOKEN` | optional | Notion integration token |
 | `NOTION_PATRIMONIO_DS` | optional | Notion data source for the monthly net-worth table |
 | `NOTION_INVERSIONES_DS` | optional | Notion data source for IBKR/CDT balances |
-| `RESEND_API_KEY` | feedback only | Sends the feedback email |
+| `RESEND_API_KEY` | feedback and CDT emails | Sends the feedback and CDT maturity emails |
 | `FEEDBACK_INBOX` | feedback only | Destination inbox |
 | `FEEDBACK_FROM_ADDRESS` | optional | Verified Resend sender |
 | `UPSTASH_REDIS_REST_URL` | feedback only | Rate limiting |
@@ -128,7 +128,8 @@ retry policy and manual `curl` checks.
 sends `Authorization: Bearer $CRON_SECRET`. The route uses the service-role
 client, decrypts each connection token through Vault, atomically replaces
 holdings (`replace_holdings`), appends new trades and records
-`last_sync_status` / `last_sync_error`.
+`last_sync_status` / `last_sync_error`. The same run emails `OWNER_EMAIL` 30, 7 and
+1 days before each CDT matures.
 
 To trigger it manually:
 
